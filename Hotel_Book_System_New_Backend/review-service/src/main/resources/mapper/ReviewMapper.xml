@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.demo.modules.reviewservice.mapper.ReviewMapper">
+
+    <!--    酒店管理员查看评价列表-->
+    <resultMap id="ManagerReplyVOMap" type="com.demo.modules.reviewservice.domain.vo.ManagerReplyVO">
+        <id property="id" column="id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="hotelId" column="hotel_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="userName" column="userName"/>
+        <result property="userAvatar" column="userAvatar"/>
+        <result property="userPhone" column="userPhone"/>
+        <result property="score" column="score"/>
+        <result property="content" column="content"/>
+        <result property="createTime" column="create_time"/>
+        <result property="roomName" column="roomName"/>
+        <result property="checkInDate" column="check_in_date"/>
+        <result property="orderAmount" column="orderAmount"/>
+
+        <collection property="replies" ofType="com.demo.modules.reviewservice.domain.dto.ManagerReplyDTO">
+            <id property="id" column="reply_id"/>
+            <result property="reviewId" column="id"/>
+            <result property="replyContent" column="reply_content"/>
+            <result property="replyType" column="reply_type"/>
+            <result property="replyUserId" column="reply_user_id"/>
+            <result property="replyUserName" column="replyUserName"/>
+            <result property="createTime" column="reply_create_time"/>
+        </collection>
+    </resultMap>
+
+    <select id="selectManagerReviewList" resultMap="ManagerReplyVOMap">
+        SELECT r.id,
+        o.order_no,
+        r.hotel_id,
+        r.user_id,
+        u.username AS userName,
+        u.avatar AS userAvatar,
+        u.phone AS userPhone,
+        r.score,
+        r.content,
+        r.create_time,
+        oi.room_type_name AS roomName,
+        o.check_in_date,
+        o.actual_amount AS orderAmount,
+        rr.id AS reply_id,
+        rr.reply_content,
+        rr.reply_type,
+        rr.reply_user_id,
+        ru.real_name AS replyUserName,
+        rr.create_time AS reply_create_time
+        FROM review r
+        /* 1. 关联订单：只管订单ID对得上 */
+        JOIN `orders` o ON r.order_id = o.id
+
+        /* 2. 关联评价人：即使他是普通用户（hotel_id为空），只要ID对上就能查出名字头像 */
+        JOIN `user` u ON r.user_id = u.id
+
+        /* 3. 关联订单项：获取房型 */
+        LEFT JOIN order_item oi ON o.id = oi.order_id
+
+        /* 4. 关联回复内容 */
+        LEFT JOIN review_reply rr ON r.id = rr.review_id
+
+        /* 5. 关联回复人姓名（通常是酒店员工，可能属于该酒店） */
+        LEFT JOIN `user` ru ON rr.reply_user_id = ru.id
+
+        /* 6. 核心过滤：只展示当前登录酒店(hotelId)收到的评价 */
+        <where>
+            AND r.hotel_id = #{hotelId}
+            <if test="score != null">
+                AND r.score = #{score}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (r.content LIKE CONCAT('%',#{keyword},'%') OR o.order_no LIKE CONCAT('%',#{keyword},'%'))
+            </if>
+            <if test="replyStatus != null">
+                <if test="replyStatus == 0">AND rr.id IS NULL</if>
+                <if test="replyStatus == 1">AND rr.id IS NOT NULL</if>
+            </if>
+        </where>
+        ORDER BY r.create_time DESC
+    </select>
+
+
+    <!--    超级管理员查看评价列表-->
+    <resultMap id="AdminReviewMap" type="com.demo.modules.reviewservice.domain.vo.AdminReviewVO">
+        <id property="id" column="id"/>
+        <result property="content" column="content"/>
+        <result property="score" column="score"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="userName" column="userName"/>
+        <result property="userAvatar" column="userAvatar"/>
+        <result property="userPhone" column="userPhone"/>
+        <result property="hotelName" column="hotelName"/>
+        <result property="hotelId" column="hotel_id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="roomName" column="roomName"/>
+        <result property="orderAmount" column="orderAmount"/>
+        <result property="checkInDate" column="check_in_date"/>
+
+        <collection property="replies" ofType="com.demo.modules.reviewservice.domain.vo.AdminReviewVO$ReviewReplyVO">
+            <id property="id" column="reply_id"/>
+            <result property="replyContent" column="reply_content"/>
+            <result property="replyUserName" column="replyUserName"/>
+            <result property="createTime" column="reply_create_time"/>
+        </collection>
+    </resultMap>
+
+    <select id="selectAdminReviewList" resultMap="AdminReviewMap">
+        SELECT r.id,
+        r.content,
+        r.score,
+        r.status,
+        r.create_time,
+        u.username        AS userName,
+        u.avatar          AS userAvatar,
+        u.phone           AS userPhone,
+        h.name            AS hotelName,
+        r.hotel_id,
+        o.order_no,
+        oi.room_type_name AS roomName,
+        o.actual_amount   AS orderAmount,
+        o.check_in_date,
+        -- 回复数据
+        rr.id             AS reply_id,
+        rr.reply_content,
+        rr.create_time    AS reply_create_time,
+        ru.real_name      AS replyUserName
+        FROM review r
+        JOIN `user` u ON r.user_id = u.id
+        JOIN `orders` o ON r.order_id = o.id
+        LEFT JOIN hotel h ON r.hotel_id = h.id
+        LEFT JOIN order_item oi ON o.id = oi.order_id
+        LEFT JOIN review_reply rr ON r.id = rr.review_id
+        LEFT JOIN `user` ru ON rr.reply_user_id = ru.id
+        <where>
+            <if test="status != null">
+                AND r.status = #{status}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                r.content LIKE CONCAT('%', #{keyword}, '%')
+                OR h.name LIKE CONCAT('%', #{keyword}, '%')
+                OR u.username LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+        ORDER BY r.status ASC, r.create_time DESC
+    </select>
+
+
+    <select id="getReviewStatsByHotelId" resultType="com.demo.modules.commonapi.dto.ReviewStatsDTO">
+        SELECT
+            hotel_id,
+            review_count,
+            avg_score,
+            five_star_count,
+            four_star_count,
+            three_star_count,
+            two_star_count,
+            one_star_count
+        FROM view_hotel_rating_stat
+        WHERE hotel_id = #{hotelId}
+    </select>
+</mapper>

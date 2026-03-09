@@ -1,0 +1,46 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: payment-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: public
+  config:
+    import:
+      - optional:nacos:payment-service.yaml
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    connection-timeout: 5000
+    virtual-host: /
+    listener:
+      simple:
+        retry:
+          enabled: true
+          initial-interval: 1000ms
+          max-attempts: 3
+          max-interval: 10000ms
+          multiplier: 2.0
+        acknowledge-mode: auto
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/hotel_book_system_new
+    username: root
+    password: zsy337789410
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+
+  tomcat:
+    auto-commit: true
+  jpa:
+    open-in-view: false
+  data:
+    redis:
+      host: localhost
+      port: 6379

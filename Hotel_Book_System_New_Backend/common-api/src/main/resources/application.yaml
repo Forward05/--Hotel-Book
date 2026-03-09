@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: common-api
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: public
+  config:
+    import:
+      - optional:nacos:common-api.yaml
+server:
+  port: 8085

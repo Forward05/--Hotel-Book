@@ -1,0 +1,65 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: hotel-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: public
+      config:
+        import-check: # 加上这一行
+          enabled: false
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/hotel_book_system_new
+    jdbc-url: jdbc:mysql://localhost:3306/hotel_book_system_new?useSSL=false&serverTimezone=UTC
+    username: root
+    password: zsy337789410
+  tomcat:
+    auto-commit: true
+  jpa:
+    open-in-view: false
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  elasticsearch:
+    uris: http://localhost:9200
+    password: "Zsy337789410"
+    username: "elastic"
+    connection-timeout: 5000
+    socket-timeout: 30000
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    connection-timeout: 5000
+    virtual-host: /
+    listener:
+      simple:
+        retry:
+          enabled: true
+          initial-interval: 1000ms
+          max-attempts: 3
+          max-interval: 10000ms
+          multiplier: 2.0
+        acknowledge-mode: auto
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.demo.modules.hotelservice.domain.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+
+logging:
+  level:
+    com.hotel.hotel: debug
+    org.elasticsearch.client: debug

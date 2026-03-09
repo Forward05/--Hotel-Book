@@ -1,0 +1,43 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: review-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: public
+  config:
+    import:
+      - optional:nacos:review-service.yaml
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/hotel_book_system_new
+    username: root
+    password: zsy337789410
+  tomcat:
+    auto-commit: true
+  jpa:
+    open-in-view: false
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  mvc:
+    format:
+      date: yyyy-MM-dd
+    jackson:
+      date-format: yyyy-MM-dd
+      time-zone: GMT+8
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.demo.modules.reviewservice.domain.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+logging:
+  level:
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: TRACE

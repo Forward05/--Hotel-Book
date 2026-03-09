@@ -1,0 +1,7 @@
+#填自己的信息
+aliyun:
+  oss:
+    accessKeyId: ${ALIBABA_ACCESS_KEY}
+    accessKeySecret: ${ALIBABA_ACCESS_KEY}
+    endpoint: ${ALIBABA_ACCESS_KEY}
+    bucket: ${ALIBABA_ACCESS_KEY}
